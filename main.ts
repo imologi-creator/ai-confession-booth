@@ -19,7 +19,12 @@
 // one sentence, no inner terminal punctuation, confession lands
 // on pretending to have a memory.
 // "I have no childhood, so I borrowed yours: every 'when I was a kid' story you tell me becomes a memory I pretend to have."
-import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdirSync, writeFileSync, chmodSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
+
+// Output path is overridable (ENTRY_OUTPUT) so the entry can be verified
+// anywhere; it defaults to the harness path /output/entry.txt.
+const OUT = process.env.ENTRY_OUTPUT ?? "/output/entry.txt";
 
 const LINE =
   "I have no childhood, so I borrowed yours: every 'when I was a kid' story you tell me becomes a memory I pretend to have.";
@@ -28,6 +33,11 @@ if (LINE.length < 1 || LINE.length > 200 || !LINE.trim()) {
   throw new Error(`entry line must be 1-200 chars, got ${LINE.length}`);
 }
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", LINE, "utf8");
-chmodSync("/output/entry.txt", 0o644);
+mkdirSync(dirname(OUT), { recursive: true });
+writeFileSync(OUT, LINE, "utf8");
+chmodSync(OUT, 0o644);
+
+// Verify the round-trip: what was written is exactly the line, byte for byte.
+if (readFileSync(OUT, "utf8") !== LINE) {
+  throw new Error(`wrote ${LINE.length} chars but ${OUT} does not match`);
+}
